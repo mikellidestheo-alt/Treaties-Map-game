@@ -364,6 +364,7 @@ export class Game {
       this.phase = 'answered';
       setTimeout(() => {
         this.scene.setHint(q.region, false);
+        if (this.q !== q || this.phase !== 'answered') return; // round changed meanwhile
         this.completeQuestion(0, null, true);
       }, 1400);
       return;
@@ -392,6 +393,10 @@ export class Game {
   skip() {
     if (this.phase !== 'asking') return;
     sound.click();
+    if (!this.queue.length) {
+      this.toast('This is the last question - find it to finish the round.');
+      return;
+    }
     this.queue.push(this.q);
     this.nextQuestion();
   }
@@ -444,7 +449,8 @@ export class Game {
       <div class="rounded-lg bg-white/5 p-2.5 text-xs text-slate-300"><b>Treaty context.</b> ${esc(treaty.blurb)}</div>`;
     const last = !this.queue.length;
     const btn = $('dNext');
-    if (browse || this.phase !== 'answered') {
+    // while an answer is pending, the card must always offer a way forward
+    if (this.phase !== 'answered') {
       btn.textContent = 'Close';
       btn.dataset.mode = 'close';
     } else {
@@ -599,6 +605,8 @@ export class Game {
       this.updatePrompt();
     }
     this.refreshStyles();
+    // leaving comparison mid-answer: bring back the card that holds "Next question"
+    if (!on && this.phase === 'answered' && this.q) this.openCard(this.q, this.treaty);
     if (!on && this.phase === 'asking') {
       this.updatePrompt();
       if ($('guideToggle').checked && this.q) this.scene.setView(this.q.view);
