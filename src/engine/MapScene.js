@@ -448,6 +448,7 @@ export class MapScene {
     this.camera.updateProjectionMatrix();
     // portrait screens need the camera further back to keep the same ground coverage
     const f = THREE.MathUtils.clamp(1.45 / this.camera.aspect, 1, 2.3);
+    this.controls.maxDistance = 30 * f; // portrait screens need more room to zoom out
     if (this.currentView && Math.abs(f - this.viewFactor) > 0.02) {
       const ratio = f / this.viewFactor;
       this.viewFactor = f;
