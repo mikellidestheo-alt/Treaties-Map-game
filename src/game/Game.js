@@ -12,7 +12,6 @@ const TURKEY_COLOR = '#38bdf8';
 const ARAB_IDS = ['palestine', 'transjordan', 'iraq', 'hejaz', 'yemen', 'syria_lebanon'];
 const RETURNED = ['smyrna', 'eastern_thrace', 'straits'];
 const TURKEY_SUBREGIONS = ['smyrna', 'eastern_thrace', 'straits', 'dodecanese_adalia'];
-const MAX_WRONG = 3;
 
 const shuffle = (a) => {
   const r = [...a];
@@ -141,7 +140,7 @@ export class Game {
       `<h2 class="text-xl font-bold mb-2">How to play</h2>
       <ul class="text-sm text-slate-200 space-y-2 mb-3">
         <li><b>Goal:</b> locate the territory named in the prompt. Correct answers score up to 100 points.</li>
-        <li><b>Wrong answer:</b> −30 points each. After 3 mistakes the answer is revealed for 0 points.</li>
+        <li><b>Wrong answer:</b> −30 points each (minimum 10). The answer is never revealed - keep looking, or press Skip to move on (skipping the last question ends the round).</li>
         <li><b>Hint:</b> shows a geographic clue for −20 points.</li>
         <li><b>Touch:</b> drag to pan, pinch to zoom, two-finger twist to tilt. <b>Mouse:</b> left-drag pans, right-drag tilts, scroll zooms.</li>
         <li><b>Theatre switcher:</b> practise only European losses or only overseas colonies / mandates.</li>
@@ -357,20 +356,7 @@ export class Game {
     void $('prompt').offsetWidth;
     $('prompt').firstElementChild.firstElementChild.classList.add('shake');
     this.updatePrompt();
-    if (this.wrong >= MAX_WRONG) {
-      this.toast(`That was ${REGIONS[id].name}. Revealing the answer…`);
-      this.scene.setHint(q.region, true);
-      this.scene.focusRegion(q.region, 6);
-      this.phase = 'answered';
-      setTimeout(() => {
-        this.scene.setHint(q.region, false);
-        if (this.q !== q || this.phase !== 'answered') return; // round changed meanwhile
-        this.completeQuestion(0, null, true);
-      }, 1400);
-      return;
-    }
-    this.toast(`Not quite - that's ${REGIONS[id].name}.`);
-    if (this.wrong >= 2) this.showClue(false);
+    this.toast('Not quite - try again.');
   }
 
   useHint() {
@@ -394,7 +380,7 @@ export class Game {
     if (this.phase !== 'asking') return;
     sound.click();
     if (!this.queue.length) {
-      this.toast('This is the last question - find it to finish the round.');
+      this.finishRound(); // last question skipped: end the round without revealing it
       return;
     }
     this.queue.push(this.q);

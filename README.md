@@ -45,8 +45,8 @@ src/game/Game.js           quiz state machine, scoring, drawer/modals, compariso
 
 ## Scoring
 
-100 points per territory, −30 for each wrong guess, −20 for using the hint (minimum 10). Three wrong guesses
-reveal the answer for 0 points.
+100 points per territory, −30 for each wrong guess, −20 for using the hint (minimum 10). Wrong guesses never
+reveal the answer or the name of the territory you tapped; Skip moves on without credit.
 
 ## Deploying to GitHub Pages
 
