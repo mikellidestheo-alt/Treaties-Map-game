@@ -5,11 +5,29 @@ import { Game } from './game/Game.js';
 const canvas = document.getElementById('map');
 const stage = document.getElementById('stage');
 
+/** Without WebGL there is no map to play on: replace the empty game with a clear message. */
+function showNo3D() {
+  document.getElementById('app').innerHTML = `
+    <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div role="alert" class="panel w-full max-w-lg p-6 text-center">
+        <h1 class="text-xl font-bold mb-3">Peace Treaties 3D</h1>
+        <p class="text-slate-200">This game needs 3D graphics (WebGL), which are switched off or not available in this browser.</p>
+        <p class="text-slate-300 mt-3">Please open it in an up-to-date Chrome, Safari, Edge or Firefox, or on another device.</p>
+      </div>
+    </div>`;
+}
+
 let game;
-const scene = new MapScene(canvas, stage, {
-  onPick: (id, pos) => game.handlePick(id, pos),
-  onHover: (id, pos) => game.handleHover(id, pos),
-});
+let scene;
+try {
+  scene = new MapScene(canvas, stage, {
+    onPick: (id, pos) => game.handlePick(id, pos),
+    onHover: (id, pos) => game.handleHover(id, pos),
+  });
+} catch (err) {
+  showNo3D();
+  throw err;
+}
 game = new Game(scene);
 game.init();
 
