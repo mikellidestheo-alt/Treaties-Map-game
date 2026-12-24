@@ -2,6 +2,9 @@
 
 @layer base {
   html, body { height: 100%; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
+  button, label { touch-action: manipulation; cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid #fcd34d; outline-offset: 2px; }
   body { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 }
 
@@ -10,14 +13,18 @@
     @apply shrink-0 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/25 text-base flex items-center justify-center transition;
   }
   .btn-wide {
-    @apply px-3 h-8 rounded-full bg-white/10 hover:bg-white/20 text-xs sm:text-sm flex items-center gap-1.5 transition border border-transparent;
+    @apply px-2.5 sm:px-3 h-8 rounded-full bg-white/10 hover:bg-white/20 text-xs sm:text-sm flex items-center gap-1.5 transition border border-transparent;
   }
   .btn-wide[aria-pressed='true'] {
     @apply bg-blue-500/30 border-blue-400 text-blue-100;
   }
   .btn-sm {
-    @apply px-3 h-7 rounded-full bg-white/10 hover:bg-white/20 text-xs transition;
+    @apply px-3.5 h-9 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-xs transition;
   }
+  .btn-sm:disabled { @apply opacity-40 hover:bg-white/10; }
+  .btn-sm-primary { @apply bg-amber-400 hover:bg-amber-300 text-slate-900 font-semibold; }
+  .btn-secondary { @apply w-full h-11 rounded-xl bg-white/10 hover:bg-white/20 transition; }
+  .modal-foot { @apply sticky -bottom-5 -mx-5 -mb-5 px-5 pt-3 pb-5 bg-slate-900 rounded-b-2xl; }
   .btn-primary {
     @apply h-11 rounded-xl bg-amber-400 hover:bg-amber-300 active:bg-amber-500 text-slate-900 font-semibold transition;
   }
@@ -25,13 +32,15 @@
     @apply flex rounded-full bg-white/10 p-0.5;
   }
   .seg-btn {
-    @apply px-3 h-7 rounded-full text-xs sm:text-sm transition text-slate-300 whitespace-nowrap;
+    @apply px-2.5 sm:px-3 h-7 rounded-full text-xs sm:text-sm transition text-slate-300 whitespace-nowrap;
   }
   .seg-btn[aria-pressed='true'] {
     @apply bg-amber-400 text-slate-900 font-semibold;
   }
+  .seg-btn:disabled { @apply opacity-35; }
+  .preset-icon { @apply hidden sm:inline mr-1.5; }
   .preset {
-    @apply px-3 h-9 rounded-xl text-xs sm:text-sm whitespace-nowrap hover:bg-white/15 active:bg-white/25 transition;
+    @apply px-2 sm:px-3 h-9 rounded-xl text-xs sm:text-sm whitespace-nowrap hover:bg-white/15 active:bg-white/25 transition;
   }
   .preset[aria-current='true'] {
     @apply bg-white/20 font-semibold;
@@ -41,18 +50,17 @@
     @apply fixed z-20 panel flex flex-col p-4 transition-[transform,visibility] duration-300 ease-out;
     right: 0.5rem;
     left: 0.5rem;
-    bottom: 4.2rem;
-    max-height: 58vh;
+    bottom: calc(var(--nav-h) + 0.25rem);
+    max-height: 50dvh;
     transform: translateY(calc(100% + 6rem));
     visibility: hidden;
   }
   .drawer.open { transform: translateY(0); visibility: visible; }
-  .drawer-handle { @apply mx-auto mb-2 h-1 w-10 rounded-full bg-white/25; }
   @media (min-width: 768px) {
     .drawer {
       left: auto;
-      top: 9.5rem;
-      bottom: 5rem;
+      top: calc(var(--hud-h) + 0.25rem);
+      bottom: calc(var(--nav-h) + 0.25rem);
       width: 24rem;
       max-height: none;
       transform: translateX(120%);
@@ -61,14 +69,14 @@
   }
 
   .compare {
-    @apply fixed z-20 panel p-3 flex flex-col;
+    @apply fixed z-10 panel p-3 flex flex-col;
     left: 0.5rem;
     right: 0.5rem;
-    bottom: 4.2rem;
-    max-height: 48vh;
+    bottom: calc(var(--nav-h) + 0.25rem);
+    max-height: 40dvh;
   }
   @media (min-width: 768px) {
-    .compare { right: auto; width: 27rem; left: 0.75rem; top: 9.5rem; bottom: 5rem; max-height: none; }
+    .compare { right: auto; width: 27rem; left: 0.75rem; top: calc(var(--hud-h) + 0.25rem); bottom: calc(var(--nav-h) + 0.25rem); max-height: none; }
   }
   .compare #cRows { @apply flex-1; }
 
@@ -85,6 +93,19 @@
   .floater.bad { @apply text-red-400; }
 
   .chip { @apply inline-block px-2 py-0.5 rounded-full text-xs font-semibold; }
+}
+
+@layer components {
+  /* --hud-h and --nav-h are measured in Game.layout() so panels never overlap the header or nav */
+  :root { --hud-h: 9rem; --nav-h: 4.2rem; }
+  #prompt, #idle { top: calc(var(--hud-h) + 0.25rem); }
+  #zoom { bottom: calc(var(--nav-h) + 0.25rem); }
+  #toast { bottom: calc(var(--nav-h) + 0.75rem); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+    .shake, .flash-good { animation: none; }
+  }
 }
 
 @utility panel {
@@ -115,3 +136,28 @@
   100% { transform: scale(1); }
 }
 .flash-good { animation: flashGood 0.5s ease-out; display: inline-block; }
+
+/* landscape phones: one-line header, slimmer panels (unlayered, so it outranks the utility classes in the markup) */
+@media (max-height: 500px) {
+  .hud-card { @apply flex-row items-center gap-3 py-1; }
+  .hud-main { @apply flex-1 min-w-0 gap-2; }
+  .hud-progress, #treatyDate { display: none; }
+  .hud-tools { @apply shrink min-w-0; }
+  #compareBtn span span, .hud-tools label span span, .seg-btn span { display: none; }
+  .seg-btn, #compareBtn { @apply text-xs px-2.5; }
+  #presets .preset { @apply h-8 text-xs; }
+  #hud, #nav { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  #presets { @apply py-0.5; }
+  #treatyTitle { @apply text-sm; }
+  #promptCard { max-width: 20rem; }
+  #qText { @apply text-base; }
+  .drawer, .compare { width: 21rem; left: auto; right: 0.5rem; padding: 0.75rem; top: calc(var(--hud-h) + 0.25rem); max-height: none; }
+  .drawer { bottom: 0.5rem; transform: translateX(120%); }
+  .drawer.open { transform: translateX(0); }
+  .compare { right: auto; left: 0.5rem; bottom: calc(var(--nav-h) + 0.25rem); }
+  .compare #cLegend { display: none; }
+}
+
+@media (max-width: 379px) {
+  #compareBtn > span:first-child { display: none; }
+}

@@ -46,7 +46,14 @@ src/game/Game.js           quiz state machine, scoring, drawer/modals, compariso
 ## Scoring
 
 100 points per territory, −30 for each wrong guess, −20 for using the hint (minimum 10). Wrong guesses never
-reveal the answer or the name of the territory you tapped; Skip moves on without credit.
+reveal the answer or the name of the territory you tapped. Territories you have ruled out for the current question
+are tinted, and tapping one again (or one you have already found) is free. A skipped question returns later in the
+round with its hint and penalties intact. Consecutive first-try finds build a streak. The Lausanne comparison is
+locked while a Sèvres or Lausanne question is open, because it labels the map.
+
+Progress is saved in the browser (`localStorage`); reset it from the treaty menu.
+
+Keyboard: `H` hint, `S` skip, `Enter` next, `1`–`5` regions, `+`/`-` zoom, `0` re-centre.
 
 ## Deploying to GitHub Pages
 

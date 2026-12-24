@@ -103,7 +103,7 @@ const versailles = {
       summary: 'Nauru\'s phosphate deposits were valuable fertiliser. The island was mandated jointly to Britain, Australia and New Zealand, with Australia doing most of the administration.',
       points: ['Joint mandate: Australia, New Zealand, Britain', 'Class C mandate', 'Valuable phosphate'],
     }),
-    q('south_seas', 'colonies', 'asia_pacific', 'Scattered Pacific island chains north of the equator: Marianas, Carolines, Marshalls.', {
+    q('south_seas', 'colonies', 'asia_pacific', 'Scattered island chains north of the equator, between the Philippines and Hawaii.', {
       lostBy: 'Germany', gainer: 'Japan', status: 'Class C mandate', mandate: 'C',
       summary: 'Japan had occupied Germany\'s North Pacific islands in 1914. They became the South Seas Mandate, a Class C mandate that put Japan across the sea routes between Hawaii and the Philippines. Guam stayed American.',
       points: ['Marianas, Carolines and Marshall Islands', 'Mandated to Japan', 'Class C mandate'],
@@ -218,7 +218,7 @@ const trianon = {
     ['Minorities', 'Over three million Magyars were left in neighbouring states.'],
   ],
   questions: [
-    q('slovakia', 'europe', 'europe', 'The northern highlands of old Hungary, home to Slovaks.', {
+    q('slovakia', 'europe', 'europe', 'The northern highlands of old Hungary, between the Danube and the Tatra mountains.', {
       lostBy: 'Hungary', gainer: 'Czechoslovakia', status: 'To Czechoslovakia',
       summary: 'Slovakia joined Bohemia and Moravia in the new state of Czechoslovakia. A large Magyar minority remained on the Slovak side of the border.',
       points: ['To Czechoslovakia', 'Slovaks and Czechs united in one state'],

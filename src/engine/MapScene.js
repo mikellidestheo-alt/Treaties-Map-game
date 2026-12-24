@@ -14,9 +14,10 @@ const COLORS = {
   neutral: 0x5d7894,
   water: 0x0a1c33,
   grid: 0x24456b,
+  tried: 0x6b4452,
 };
 
-const DEPTH = { land: 0.025, neutral: 0.07, solved: 0.16 };
+const DEPTH = { land: 0.025, neutral: 0.07, solved: 0.11 }; // kept low: a tall solved block hides small neighbours behind it
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 function shapeFrom(pts) {
@@ -51,6 +52,9 @@ export class MapScene {
     this.lastT = performance.now();
     this.elapsed = 0;
     this.viewFactor = 1;
+    this.inset = { x: 0, y: 0 }; // current / target shift that centres the map in the space the HUD leaves free
+    this.insetTarget = { x: 0, y: 0 };
+    this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -286,7 +290,8 @@ export class MapScene {
     const c = toWorld(v.target[0], v.target[1]);
     const target = { target: c, dist: v.dist * this.viewFactor, tilt: THREE.MathUtils.degToRad(v.tilt), az: 0 };
     this.currentView = name;
-    if (!animate) {
+    if (!animate || this.reducedMotion) {
+      this.tween = null;
       this._applyCam(target);
       return;
     }
@@ -304,6 +309,18 @@ export class MapScene {
       t: 0,
       dur: 1.0,
     };
+  }
+
+  /** Zoom towards (factor < 1) or away from the current centre, for the on-screen buttons. */
+  zoomBy(factor) {
+    const cur = this.tween ? this.tween.to : this._currentCam();
+    const dist = THREE.MathUtils.clamp(cur.dist * factor, this.controls.minDistance, this.controls.maxDistance);
+    this.tween = { from: this._currentCam(), to: { ...cur, dist }, t: 0, dur: 0.3 };
+  }
+
+  /** Tell the camera how many pixels each edge of the screen is covered by HUD panels. */
+  setInsets({ top = 0, right = 0, bottom = 0, left = 0 }) {
+    this.insetTarget = { x: (right - left) / 2, y: (bottom - top) / 2 };
   }
 
   _currentCam() {
@@ -341,6 +358,7 @@ export class MapScene {
   resetStyle(id) {
     const r = this.regions[id];
     if (!r) return;
+    r.tried = false;
     r.targetColor.set(COLORS.neutral);
     r.targetDepth = DEPTH.neutral;
     r.solved = false;
@@ -361,6 +379,14 @@ export class MapScene {
   setHint(id, on) {
     const r = this.regions[id];
     if (r) r.hint = on;
+  }
+
+  /** Mark a territory the player has already ruled out for the current question. */
+  setTried(id, on) {
+    const r = this.regions[id];
+    if (!r) return;
+    r.tried = on;
+    r.targetColor.set(on ? COLORS.tried : COLORS.neutral);
   }
 
   flashWrong(id) {
@@ -418,7 +444,7 @@ export class MapScene {
     el.textContent = text;
     if (accent) el.style.borderColor = accent;
     this.labelLayer.appendChild(el);
-    this.labels.set(id, { el, rec: this.regions[id] });
+    this.labels.set(id, { el, rec: this.regions[id], w: el.offsetWidth, h: el.offsetHeight });
   }
 
   clearLabels(onlyIds) {
@@ -479,6 +505,13 @@ export class MapScene {
     this.lastT = now;
     const time = (this.elapsed += dt);
 
+    const ik = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 7);
+    this.inset.x += (this.insetTarget.x - this.inset.x) * ik;
+    this.inset.y += (this.insetTarget.y - this.inset.y) * ik;
+    const cw = this.container.clientWidth;
+    const ch = this.container.clientHeight;
+    this.camera.setViewOffset(cw, ch, this.inset.x, this.inset.y, cw, ch);
+
     if (this.tween) {
       const tw = this.tween;
       tw.t += dt / tw.dur;
@@ -504,7 +537,8 @@ export class MapScene {
       r.bump = Math.max(0, r.bump - dt * 1.4);
       r.flash = Math.max(0, r.flash - dt * 1.7);
       const lift = Math.sin(r.bump * Math.PI) * 0.22;
-      r.group.scale.z = Math.max(r.depth + lift + (r.hover ? 0.03 : 0), 0.001);
+      // a base layer never rises: on hover it would bury the territories that sit on top of it
+      r.group.scale.z = Math.max(r.depth + (r.def.base ? 0 : lift + (r.hover ? 0.03 : 0)), 0.001);
       r.material.color.copy(r.color);
       let em = r.hover ? 0.22 : 0;
       r.material.emissive.setRGB(em, em, em);
@@ -550,12 +584,21 @@ export class MapScene {
     if (!this.labels.size) return;
     const r = this.canvas.getBoundingClientRect();
     const v = new THREE.Vector3();
-    for (const { el, rec } of this.labels.values()) {
-      if (!rec.visible) { el.style.display = 'none'; continue; }
-      v.copy(rec.centroid).setY(0.25).project(this.camera);
-      const onScreen = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
-      el.style.display = onScreen ? '' : 'none';
-      el.style.transform = `translate(-50%, -120%) translate(${((v.x + 1) / 2) * r.width}px, ${((1 - v.y) / 2) * r.height}px)`;
+    const placed = [];
+    // newest first: when labels would collide, the most recent find keeps its name on the map
+    for (const { el, rec, w, h } of [...this.labels.values()].reverse()) {
+      let show = rec.visible;
+      if (show) {
+        v.copy(rec.centroid).setY(0.25).project(this.camera);
+        show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+      }
+      const x = ((v.x + 1) / 2) * r.width;
+      const y = ((1 - v.y) / 2) * r.height;
+      if (show) show = !placed.some((p) => Math.abs(p.x - x) < (p.w + w) / 2 + 2 && Math.abs(p.y - y) < (p.h + h) / 2 + 2);
+      el.style.visibility = show ? '' : 'hidden';
+      if (!show) continue;
+      placed.push({ x, y, w, h });
+      el.style.transform = `translate(-50%, -120%) translate(${x}px, ${y}px)`;
     }
   }
 }
